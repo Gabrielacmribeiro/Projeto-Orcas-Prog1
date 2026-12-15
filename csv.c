@@ -8,11 +8,12 @@ int main(void){
     char separador;
 
     FILE *f = fopen("../orcas_original.csv","r"); //No meu VsCode ele cria uma pasta dos execultaveis e tenho que voltar uma pasta para abrir o ficheiro
-    if(f == NULL){
+    
+    if(f == NULL){ // Verifica se conseguiu abrir o ficheiro
         printf("E R R O");
         return 1;
     } else{
-        if(fgets(cabecalho, sizeof(cabecalho), f) == NULL){
+        if(fgets(cabecalho, sizeof(cabecalho), f) == NULL){ // Se abriu o ficheiro, le a primeira linha e salva em cabecalho(primeira linha = titulos)
             printf("E R R O");
             fclose(f);
             return 1;
@@ -20,18 +21,13 @@ int main(void){
     }
 
     separador = csv_encontrar_separador(cabecalho);
-    printf("O separador e: %c\n", separador);
-
     mapa = csv_mapear_colunas(cabecalho, separador);
-    printf("id=%d data_hora=%d latitude=%d longitude=%d tipo=%d profundidade=%d\n",
-       mapa.pos_id, mapa.pos_data_hora, mapa.pos_latitude,
-       mapa.pos_longitude, mapa.pos_tipo, mapa.pos_profundidade);
 
     fclose(f);
     return 0;
 }
 
-char csv_encontrar_separador(char *s){
+char csv_encontrar_separador(char *s){ //encontra o tipo de separador se e ',' ou ';'
     int cont1 = 0, cont2 = 0;
     while(*s != '\0'){
         if(*s == ';')
@@ -46,7 +42,7 @@ char csv_encontrar_separador(char *s){
         return ';';
 }
 
-MAPA csv_mapear_colunas(char *cabecalho, char sep){
+MAPA csv_mapear_colunas(char *cabecalho, char sep){ //encontrar a posicao dos titulos, no nosso caso sabemos qual e mais para outro arquivo que o id esteja por ultimo 
     MAPA titulos;
     titulos.pos_id = -1; titulos.pos_data_hora = -1; titulos.pos_latitude = -1; titulos.pos_longitude = -1; titulos.pos_tipo = -1; titulos.pos_profundidade = -1;
     int pos = 0; int comp; char *inicio = cabecalho; char *fim;
