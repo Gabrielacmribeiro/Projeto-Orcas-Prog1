@@ -1,4 +1,4 @@
-/*Este "draft" de código é para o calculo dos eventos registrados*/
+/*Este "draft" de código é para o calculo dos eventos totais registrados*/
 #include <stdio.h>
 int main(void){
     FILE *ficherio;
