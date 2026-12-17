@@ -1,11 +1,13 @@
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+
 #include "csv.h"
 
 int main(void){
     MAPA mapa;
-    char cabecalho[520];
-    char separador;
+    char cabecalho[520], separador;
+    int confirmacao_menu = 0;
 
     FILE *f = fopen("../orcas_original.csv","r"); //No meu VsCode ele cria uma pasta dos execultaveis e tenho que voltar uma pasta para abrir o ficheiro
     
@@ -21,8 +23,14 @@ int main(void){
     }
 
     separador = csv_encontrar_separador(cabecalho);
-    mapa = csv_mapear_colunas(cabecalho, separador);
-
+    confirmacao_menu = csv_mapear_colunas(cabecalho, separador, &mapa);
+    if(confirmacao_menu != 0){
+        printf("E R R O");
+        fclose(f);
+        return confirmacao_menu;
+    }
+    printf("%d", mapa.pos_profundidade);
+    
     fclose(f);
     return 0;
 }
@@ -42,11 +50,11 @@ char csv_encontrar_separador(char *s){ //encontra o tipo de separador se e ',' o
         return ';';
 }
 
-MAPA csv_mapear_colunas(char *cabecalho, char sep){ //encontrar a posicao dos titulos, no nosso caso sabemos qual e mais para outro arquivo que o id esteja por ultimo 
-    MAPA titulos;
-    titulos.pos_id = -1; titulos.pos_data_hora = -1; titulos.pos_latitude = -1; titulos.pos_longitude = -1; titulos.pos_tipo = -1; titulos.pos_profundidade = -1;
-    int pos = 0; int comp; char *inicio = cabecalho; char *fim;
-    
+int csv_mapear_colunas(char *cabecalho, char sep, MAPA *m){ // confirma se encontrou todos os titulos que queremos, e devolve 0 se tudo tiver okay 1 se nao achar pelo menos 1
+    m->pos_id = -1; m->pos_data_hora = -1; m->pos_latitude = -1; m->pos_longitude = -1; m->pos_tipo = -1; m->pos_profundidade = -1;
+    int pos = 0, comp, verif = 0;
+    char *inicio = cabecalho, *fim;
+
     fim = strchr(cabecalho, '\r');
     if(fim != NULL){
         *fim = '\0';
@@ -63,47 +71,140 @@ MAPA csv_mapear_colunas(char *cabecalho, char sep){ //encontrar a posicao dos ti
             comp = strlen(inicio);
         }
         if(comp == 2 && strncmp(inicio, "id", comp) == 0){
-            titulos.pos_id = pos;
+            m->pos_id = pos;
         }
         else if(comp == 9 && strncmp(inicio, "date_time", comp) == 0){
-            titulos.pos_data_hora = pos;
+            m->pos_data_hora = pos;
         }
         else if(comp == 8 && strncmp(inicio, "latitude", comp) == 0){
-            titulos.pos_latitude = pos;
+            m->pos_latitude = pos;
         }
         else if(comp == 9 && strncmp(inicio, "longitude", comp) == 0){
-            titulos.pos_longitude = pos;
+            m->pos_longitude = pos;
         }
         else if(comp == 4 && strncmp(inicio, "type", comp) == 0){
-            titulos.pos_tipo = pos;
+            m->pos_tipo = pos;
         }
         else if(comp == 5 && strncmp(inicio, "depth", comp) == 0){
-            titulos.pos_profundidade = pos;
+            m->pos_profundidade = pos;
         }
         if(fim != NULL){
             inicio = fim + 1;
         } else {
             inicio = NULL;
         }        
-        pos++;                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
+        pos++;
     }
-    if(titulos.pos_id == -1){
+    if(m->pos_id == -1){
         printf("A coluna id nao foi encontrada !\n");
+        verif++;
     }
-    if(titulos.pos_data_hora == -1){
+    if(m->pos_data_hora == -1){
         printf("A coluna data_hora nao foi encontrada !\n");
+        verif++;
     }
-    if(titulos.pos_latitude == -1){
+    if(m->pos_latitude == -1){
         printf("A coluna latitude nao foi encontrada !\n");
+        verif++;
     }
-    if(titulos.pos_longitude == -1){
+    if(m->pos_longitude == -1){
         printf("A coluna longitude nao foi encontrada !\n");
+        verif++;
     }
-    if(titulos.pos_tipo == -1){
+    if(m->pos_tipo == -1){
         printf("A coluna tipo nao foi encontrada !\n");
+        verif++;
     }
-    if(titulos.pos_profundidade == -1){
+    if(m->pos_profundidade == -1){
         printf("A coluna profundidade nao foi encontrada !\n");
+        verif++;
     }
-    return titulos;
+    if(verif != 0){
+        return 1;
+    } else{
+        return 0;
+    }
+}
+
+int csv_obter_campo(char linha[], char sep, int pos, char *dest){ // vai procurar os dados que queremos de acordo coma posicao que atribuimos do mapear coluna
+
+    char *p = linha, *fim;
+    int comp;
+
+    for(int i = 0; i < pos; i++){
+        p = strchr(p, sep);
+        if(p == NULL){
+            return 1;
+        }
+        p++;
+    }
+
+    fim = strchr(p, sep);
+    if(fim != NULL){
+        comp = fim - p;
+    } else{
+        comp = strlen(p);
+    }
+
+    strncpy(dest, p, comp);
+    dest[comp] = '\0';
+
+    return 0;
+}
+
+int csv_parse_evento(char linha[], char sep, MAPA *m, Evento *e){ // aqui via ser onde atribuiremos o valor dos dados no structs.h
+
+    char *fim, texto[64];
+    int cmpvalido = 0;
+
+    fim = strchr(linha, '\r');
+    if(fim != NULL){
+        *fim = '\0';
+    }
+    fim = strchr(linha, '\n');
+    if(fim != NULL){
+        *fim = '\0';
+    }
+
+    cmpvalido = csv_obter_campo(linha, sep, m->pos_id, texto);
+    if(cmpvalido == 0){
+        e->id = atoi(texto);
+    } else{
+        return 1;
+    }
+    cmpvalido = csv_obter_campo(linha, sep, m->pos_data_hora, texto);
+    if(cmpvalido == 0){
+        strcpy(e->data_hora, texto);
+    } else{
+        return 1;
+    }
+    cmpvalido = csv_obter_campo(linha, sep, m->pos_latitude, texto);
+    if(cmpvalido == 0){
+        e->latitude = atof(texto);
+    } else{
+        return 1;
+    }
+    cmpvalido = csv_obter_campo(linha, sep, m->pos_longitude, texto);
+    if(cmpvalido == 0){
+        e->longitude = atof(texto);
+    } else{
+        return 1;
+    }
+    cmpvalido = csv_obter_campo(linha, sep, m->pos_tipo, texto);
+    if(cmpvalido == 0){
+        strcpy(e->tipo, texto);
+    } else{
+        return 1;
+    }
+    cmpvalido = csv_obter_campo(linha, sep, m->pos_profundidade, texto);
+    if(cmpvalido == 0){
+        if(texto[0] == 'n' || texto[0] == 'N'){
+            e->profundidade = -1;
+        } else {
+            e->profundidade = atof(texto);
+        }   
+    } else{
+        return 1;
+    }
+    return 0;
 }
