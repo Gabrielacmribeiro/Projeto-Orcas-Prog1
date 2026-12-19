@@ -7,7 +7,7 @@
 
 int main(void){
     Evento *eventos = NULL;
-    char nome_ficheiro[] = "../orcas_original.csv", nome_ficheiro_novo[] = "orcas.csv"; 
+    char nome_ficheiro[] = "orcas_original.csv", nome_ficheiro_novo[] = "orcas.csv"; 
     int conf_dados, total;
 
     conf_dados = carregar_eventos(nome_ficheiro, &eventos, &total);
