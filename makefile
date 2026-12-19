@@ -18,4 +18,4 @@ ficheiro.o: ficheiro.c ficheiro.h structs.h
 	$(CC) $(CFLAGS) -c ficheiro.c -o ficheiro.o
 
 clean:
-	-del /Q *.o output\main.exe
+	-del /Q *.o main.exe
