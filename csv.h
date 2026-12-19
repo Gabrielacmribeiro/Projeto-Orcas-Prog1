@@ -13,5 +13,6 @@ char csv_encontrar_separador(char *s); //vai devolver o tipo de separador como c
 int csv_mapear_colunas(char *cabecalho, char sep, MAPA *m);//vai confirmar as posicoes de cada titulo e retorna 0 se conseguiu ler todas, retorna 1 se nao achou alguma coluna e nao acessa o menu 
 int csv_obter_campo(char linha[], char sep, int pos, char *dest);// vai procurar os dados que queremos de acordo coma posicao que atribuimos do mapear coluna
 int csv_parse_evento(char linha[], char sep, MAPA *m, Evento *e);// aqui via ser onde atribuiremos o valor dos dados no structs.h
+int carregar_eventos(char *nome, Evento **v, int *n); //vai carregar os dados no struct Eventos utilizando todas as confirmacoes acima 
 
 #endif

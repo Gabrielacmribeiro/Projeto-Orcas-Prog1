@@ -4,36 +4,6 @@
 
 #include "csv.h"
 
-int main(void){
-    MAPA mapa;
-    char cabecalho[520], separador;
-    int confirmacao_menu = 0;
-
-    FILE *f = fopen("../orcas_original.csv","r"); //No meu VsCode ele cria uma pasta dos execultaveis e tenho que voltar uma pasta para abrir o ficheiro
-    
-    if(f == NULL){ // Verifica se conseguiu abrir o ficheiro
-        printf("E R R O");
-        return 1;
-    } else{
-        if(fgets(cabecalho, sizeof(cabecalho), f) == NULL){ // Se abriu o ficheiro, le a primeira linha e salva em cabecalho(primeira linha = titulos)
-            printf("E R R O");
-            fclose(f);
-            return 1;
-        }
-    }
-
-    separador = csv_encontrar_separador(cabecalho);
-    confirmacao_menu = csv_mapear_colunas(cabecalho, separador, &mapa);
-    if(confirmacao_menu != 0){
-        printf("E R R O");
-        fclose(f);
-        return confirmacao_menu;
-    }
-    printf("%d", mapa.pos_profundidade);
-    
-    fclose(f);
-    return 0;
-}
 
 char csv_encontrar_separador(char *s){ //encontra o tipo de separador se e ',' ou ';'
     int cont1 = 0, cont2 = 0;
@@ -206,5 +176,65 @@ int csv_parse_evento(char linha[], char sep, MAPA *m, Evento *e){ // aqui via se
     } else{
         return 1;
     }
+    return 0;
+}
+
+int carregar_eventos(char *nome, Evento **v, int *n){
+    Evento temporario, *tmp; // !!
+    MAPA mapa;
+    char cabecalho[520], separador, linha[520];
+    int confirmacao_menu = 0, capacidade = 100;
+    
+    FILE *f = fopen(nome,"r"); //nome fica "../orcas_original.csv" no meu vscode ele abre um pasta de output nao sei se e igual confirmar no de vocespor isso o ../
+    
+    if(f == NULL){ // Verifica se conseguiu abrir o ficheiro
+        printf("E R R O");
+        return 1;
+    } else{
+        if(fgets(cabecalho, sizeof(cabecalho), f) == NULL){ // Se abriu o ficheiro, le a primeira linha e salva em cabecalho(primeira linha = titulos)
+            printf("E R R O");
+            fclose(f);
+            return 1;
+        }
+    }
+    
+    separador = csv_encontrar_separador(cabecalho);
+    confirmacao_menu = csv_mapear_colunas(cabecalho, separador, &mapa);
+    
+    if(confirmacao_menu != 0){
+        printf("E R R O");
+        fclose(f);
+        return confirmacao_menu;
+    }
+    
+    // alocando memoria dinamica depois de verificar se o ficheiro esta okay e os tratamentos dele tbm foram confirmados
+    *v = malloc(capacidade * sizeof(Evento));
+    if(*v == NULL){
+        fclose(f);
+        return 1;
+    }
+    *n = 0;
+
+    while(fgets(linha, sizeof(linha), f) != NULL){
+
+        if(csv_parse_evento(linha, separador, &mapa, &temporario) != 0){
+            continue;
+        }
+
+        if(*n == capacidade){ // !!
+            tmp = realloc(*v, capacidade * 2 * sizeof(Evento)); // !!
+            if(tmp == NULL){
+                fclose(f);
+                free(*v);
+                return 1;
+            }
+            *v = tmp;
+            capacidade = capacidade * 2;
+        }
+        (*v)[*n] = temporario; // !!
+        (*n)++; // !!
+    }
+
+    fclose(f);
     return 0;
 }
