@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -g3
 OBJS = main.o csv.o ficheiro.o
-TARGET = output/main.exe
+TARGET = main.exe
 
 all: $(TARGET)
 
