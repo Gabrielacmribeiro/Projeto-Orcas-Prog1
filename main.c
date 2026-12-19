@@ -20,12 +20,13 @@ int main(void){
     conf_dados = ficheiro_existe(nome_ficheiro_novo);
     if(conf_dados != 0){
         conf_dados = guardar_eventos(nome_ficheiro_novo, eventos, total);
+        printf("ficheiro criado\n");
         if(conf_dados != 0){
             printf("E R R O\n");
             return 1;
         }
     }
-
+    printf("ficheiro ja existe\n");
     free(eventos);
     return 0;
 }
