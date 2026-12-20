@@ -6,21 +6,22 @@
 #include "filtros.h"
 #include "ficheiro.h"
 #include "csv.h"
+#include "abb.h"
 #include "operations.h"
 
 
-//
+/* */
 static int contarCaracteres(const char *s)
 {
     int n = 0;
 
     for (; *s != '\0'; s++)
-        if (((unsigned char)*s & 0xC0) != 0x80)  //ignorar bytes de continuação
+        if (((unsigned char)*s & 0xC0) != 0x80) /* ignorar bytes de continuação */
             n++;
     return n;
 }
 
-//preenche com espaços até largura
+/* preenche com espaços até largura */
 static void imprimirTexto(const char *s, int largura)
 {
     int i;
@@ -72,7 +73,7 @@ void imprimirEvento(const Evento *e)
 }
 
 
-//monta a pergunta para um campo ou mostra o valor atual 
+/* monta a pergunta para um campo ou mostra o valor atual */
 static void montarPergunta(char *msg, const char *nome, const char *atual, int edicao)
 {
     if (edicao)
@@ -147,7 +148,7 @@ static int lerCampoTipo(const char *msg, char *dest)
     }
 }
 
-// Escrever os campos do evento
+/* Escrever os campos do evento */
 static int pedirCampos(Evento *e, int edicao)
 {
     char msg[160], atual[40];
@@ -177,105 +178,181 @@ static int pedirCampos(Evento *e, int edicao)
 
 
 
-// ve se o ficheiro existe pra criar
-static int prepararOuAvisa(void)
-{
-    int r = fichPreparar();
+/* ================================================================== */
+/*          Apoio: pesquisa, gravacao e mensagens (dados em memoria)  */
+/* ================================================================== */
 
-    if (r == FICH_OK)
-        return 1;
-    if (r == FICH_CABECALHO_INVALIDO)
-        printf("Erro: a 1.a linha de %s nao e o cabecalho esperado (%s).\n"
-               "Corrija ou renomeie o ficheiro e tente de novo.\n",
-               FICHEIRO_EVENTOS, CABECALHO_CSV);
-    else
-        printf("Erro: nao foi possivel abrir/criar %s.\n", FICHEIRO_EVENTOS);
-    return 0;
+/* Posicao do evento com este id em v, ou -1 se nao existir. */
+static int indiceDoId(const Evento *v, int n, int id)
+{
+    int i;
+
+    for (i = 0; i < n; i++)
+        if (eventoTemId(&v[i], id))
+            return i;
+    return -1;
 }
 
-//Ve se existe eventos
-static int haEventos(void)
+/* Grava os n eventos de v em orcas.csv (via orcas.tmp). Chamada depois de
+   cada alteracao, para o ficheiro ter sempre os dados corretos. */
+static void gravar(const Evento *v, int n)
 {
-    if (!prepararOuAvisa())          
-        return 0;
-    if (fichTemEventos())
+    if (guardar_eventos(FICHEIRO_EVENTOS, v, n) != 0)
+        printf("Aviso: nao foi possivel gravar %s. A alteracao so existe em memoria.\n",
+               FICHEIRO_EVENTOS);
+}
+
+/* Opcoes 2 a 6: so avancam se existir pelo menos um evento. */
+int haEventos(int n)
+{
+    if (n > 0)
         return 1;
     printf("Ainda nao ha eventos registados. Use primeiro a opcao 1.\n");
     return 0;
 }
 
-//Mostra alterações
-static void mostrarResultado(int r, int id, const char *sucesso)
+/* Ordena v por data/hora com uma ABB (abb.c): insere os eventos na arvore
+   (baralhados, para ficar equilibrada) e copia-os de volta em-ordem.
+   Devolve 1 se a ordem mudou, 0 se ja estava ordenado e -1 se faltou memoria. */
+int ordenarEventos(Evento *v, int n)
 {
-    if (r == FICH_OK)
-        printf("%s\n", sucesso);
-    else if (r == FICH_REPETIDO)
-        printf("Ja existe um evento com o id %d. Nada foi alterado.\n", id);
-    else if (r == FICH_NAO_ENCONTRADO)
-        printf("Nao existe nenhum evento com o id %d.\n", id);
-    else if (r == FICH_CABECALHO_INVALIDO)
-        printf("Erro: cabecalho invalido em %s.\n", FICHEIRO_EVENTOS);
-    else
-        printf("Erro ao aceder ao ficheiro. Os dados anteriores foram mantidos.\n");
+    NoABB *raiz = NULL;
+    Evento *copia;
+    int i, pos = 0, mudou = 0;
+
+    for (i = 1; i < n; i++)
+        if (compararEventos(&v[i - 1], &v[i]) > 0)
+            mudou = 1;
+
+    copia = (Evento *)malloc((n > 0 ? n : 1) * sizeof(Evento));
+    if (copia == NULL)
+        return -1;
+    memcpy(copia, v, n * sizeof(Evento));
+    abbBaralhar(copia, n);
+    for (i = 0; i < n; i++) {
+        if (!abbInserir(&raiz, &copia[i])) {
+            abbLibertar(&raiz);
+            free(copia);
+            return -1;
+        }
+    }
+    abbEmOrdem(raiz, v, &pos);          /* percurso em-ordem = ordem cronologica */
+    abbLibertar(&raiz);
+    free(copia);
+    return mudou;
 }
 
+/* ================================================================== */
+/*                          Opcao 1 - Inserir                         */
+/* ================================================================== */
 
-// Inserir a partir de um ficheiro csv
-static void inserirDeCSV(void)
+/* Acrescenta m eventos de novos a *v, ignorando ids que ja existam.
+   Devolve quantos foram inseridos (-1 se faltar memoria); *repetidas conta os ignorados. */
+static int juntarEventos(Evento **v, int *n, const Evento *novos, int m, int *repetidas)
+{
+    Evento *tmp;
+    int i, inseridos = 0;
+
+    *repetidas = 0;
+    if (m == 0)
+        return 0;
+    tmp = (Evento *)realloc(*v, (*n + m) * sizeof(Evento));
+    if (tmp == NULL)
+        return -1;
+    *v = tmp;
+    for (i = 0; i < m; i++) {
+        if (indiceDoId(*v, *n, novos[i].id) >= 0) {
+            (*repetidas)++;
+        } else {
+            (*v)[*n] = novos[i];
+            (*n)++;
+            inseridos++;
+        }
+    }
+    return inseridos;
+}
+
+/* 1A: pede o nome do ficheiro e importa-o. */
+static void inserirDeCSV(Evento **v, int *n)
 {
     char nome[TAM_LINHA];
-    int lidas = 0, inseridas = 0, repetidas = 0, invalidas = 0;
-    size_t n;
+    Evento *novos = NULL;
+    int m = 0, lidas = 0, repetidas = 0, inseridas, r;
+    size_t len;
 
     printf("Nome do ficheiro csv: ");
     if (!lerLinha(nome, (int)sizeof(nome)))
         return;
     removeTab(nome);
-    n = strlen(nome);
-    if (n >= 2 && nome[0] == '"' && nome[n - 1] == '"') {   
-        nome[n - 1] = '\0';
-        memmove(nome, nome + 1, n - 1);
+    len = strlen(nome);
+    if (len >= 2 && nome[0] == '"' && nome[len - 1] == '"') {   /* caminho colado com aspas */
+        nome[len - 1] = '\0';
+        memmove(nome, nome + 1, len - 1);
     }
     if (nome[0] == '\0') {
         printf("Nenhum nome indicado. Operacao cancelada.\n");
         return;
     }
-    if (!importarCSV(nome, &lidas, &inseridas, &repetidas, &invalidas)) {
-        printf("Erro: nao foi possivel abrir o ficheiro \"%s\".\n", nome);
+
+    r = carregar_eventos_info(nome, &novos, &m, &lidas);
+    if (r == 1) {
+        printf("Erro: nao foi possivel abrir/ler o ficheiro \"%s\" (ou esta vazio).\n", nome);
         return;
     }
+    if (r == 2) {
+        printf("Erro: o ficheiro \"%s\" nao tem a coluna id. Nada foi importado.\n", nome);
+        return;
+    }
+    if (r != 0) {
+        printf("Erro: memoria insuficiente para importar o ficheiro.\n");
+        return;
+    }
+
+    inseridas = juntarEventos(v, n, novos, m, &repetidas);
+    free(novos);
+    if (inseridas < 0) {
+        printf("Erro: memoria insuficiente para importar o ficheiro.\n");
+        return;
+    }
+    if (inseridas > 0)
+        gravar(*v, *n);
     printf("Importacao concluida: %d linha(s) lida(s), %d inserida(s), "
            "%d repetida(s) (ignoradas), %d invalida(s) (ignoradas).\n",
-           lidas, inseridas, repetidas, invalidas);
+           lidas, inseridas, repetidas, lidas - m);
 }
 
-// Inserir digitando
-static void inserirDoTeclado(void)
+/* 1B: pede os dados pelo teclado (so o id e obrigatorio). */
+static void inserirDoTeclado(Evento **v, int *n)
 {
-    Evento e;
-    int r;
+    Evento e, *tmp;
 
     eventoLimpar(&e);
     if (!lerInteiro("Id do evento (obrigatorio, inteiro positivo): ", 1, INT_MAX, &e.id))
         return;
-    if (fichIdExiste(e.id)) {
+    if (indiceDoId(*v, *n, e.id) >= 0) {
         printf("Ja existe um evento com o id %d. Nada foi inserido.\n", e.id);
         return;
     }
     printf("Os restantes campos sao opcionais.\n");
     if (!pedirCampos(&e, 0))
         return;
-    r = fichAdicionar(&e);
-    mostrarResultado(r, e.id, "Evento inserido com sucesso.");
+    tmp = (Evento *)realloc(*v, (*n + 1) * sizeof(Evento));
+    if (tmp == NULL) {
+        printf("Erro: memoria insuficiente. Nada foi inserido.\n");
+        return;
+    }
+    *v = tmp;
+    (*v)[*n] = e;
+    (*n)++;
+    gravar(*v, *n);
+    printf("Evento inserido com sucesso.\n");
 }
 
-//Pergunta qual tipo de inserção
-void inserirEvento(void)
+/* Pergunta qual o tipo de insercao */
+void inserirEvento(Evento **v, int *n)
 {
     char buf[TAM_LINHA];
 
-    if (!prepararOuAvisa())
-        return;
     for (;;) {
         printf("A) Inserir a partir de um ficheiro csv\n"
                "B) Inserir pelo teclado\n"
@@ -289,70 +366,78 @@ void inserirEvento(void)
         printf("  Opcao invalida: escreva A ou B.\n");
     }
     if (tolower((unsigned char)buf[0]) == 'a')
-        inserirDeCSV();
+        inserirDeCSV(v, n);
     else
-        inserirDoTeclado();
+        inserirDoTeclado(v, n);
 }
 
-//Editar evento
-void editarEvento(void)
+/* ================================================================== */
+/*                  Opcoes 2, 3, 4 e 5 - Editar, apagar, ...          */
+/* ================================================================== */
+
+/* Editar: remove o evento antigo e coloca o novo no fim (como o enunciado pede) */
+void editarEvento(Evento *v, int n)
 {
     Evento e;
-    int id, r;
+    int id, idx;
 
-    if (!haEventos())
+    if (!haEventos(n))
         return;
     if (!lerInteiro("Id do evento a editar: ", 1, INT_MAX, &id))
         return;
-    if (!fichProcurarId(id, &e)) {
+    idx = indiceDoId(v, n, id);
+    if (idx < 0) {
         printf("Nao existe nenhum evento com o id %d.\n", id);
         return;
     }
+    e = v[idx];
     printf("\nEvento atual:\n");
     imprimirCabecalho();
     imprimirEvento(&e);
     printf("\nNovos dados (ENTER mantem o valor atual; o id nao pode ser alterado).\n");
     if (!pedirCampos(&e, 1))
         return;
-    r = fichSubstituir(&e);
-    mostrarResultado(r, id, "Evento editado com sucesso (passou para o fim do ficheiro).");
+    memmove(&v[idx], &v[idx + 1], (n - idx - 1) * sizeof(Evento));   /* tira o antigo */
+    v[n - 1] = e;                                                    /* novo no fim */
+    gravar(v, n);
+    printf("Evento editado com sucesso (passou para o fim do ficheiro).\n");
 }
 
-//Apagar evento
-void apagarEvento(void)
+/* Apagar: confirma, tira do vetor e regrava o ficheiro via orcas.tmp */
+void apagarEvento(Evento *v, int *n)
 {
-    Evento e;
-    int id, r, sim;
+    int id, idx, sim;
 
-    if (!haEventos())
+    if (!haEventos(*n))
         return;
     if (!lerInteiro("Id do evento a apagar: ", 1, INT_MAX, &id))
         return;
-    if (!fichProcurarId(id, &e)) {
+    idx = indiceDoId(v, *n, id);
+    if (idx < 0) {
         printf("Nao existe nenhum evento com o id %d.\n", id);
         return;
     }
     imprimirCabecalho();
-    imprimirEvento(&e);
+    imprimirEvento(&v[idx]);
     if (!lerDecisao("Tem a certeza que quer apagar este evento? (s/n): ", &sim))
         return;
     if (!sim) {
         printf("Operacao cancelada. Nada foi apagado.\n");
         return;
     }
-    r = fichApagar(id);
-    mostrarResultado(r, id, "Evento apagado com sucesso.");
+    memmove(&v[idx], &v[idx + 1], (*n - idx - 1) * sizeof(Evento));
+    (*n)--;
+    gravar(v, *n);
+    printf("Evento apagado com sucesso.\n");
 }
 
-//Procurar evento
-void procurarEvento(void)
+/* Procurar por id ou por data */
+void procurarEvento(const Evento *v, int n)
 {
-    FILE *f;
-    Evento e;
-    int modo, id, achou = 0;
+    int modo, id, idx, i, achou = 0;
     char data[11];
 
-    if (!haEventos())
+    if (!haEventos(n))
         return;
     printf("1. Procurar por id\n2. Procurar por data\n");
     if (!lerInteiro("Escolha (1/2): ", 1, 2, &modo))
@@ -361,9 +446,10 @@ void procurarEvento(void)
     if (modo == 1) {
         if (!lerInteiro("Id (inteiro positivo): ", 1, INT_MAX, &id))
             return;
-        if (fichProcurarId(id, &e)) {
+        idx = indiceDoId(v, n, id);
+        if (idx >= 0) {
             imprimirCabecalho();
-            imprimirEvento(&e);
+            imprimirEvento(&v[idx]);
         } else {
             printf("Nao existe nenhum evento com o id %d.\n", id);
         }
@@ -372,45 +458,37 @@ void procurarEvento(void)
 
     if (!ler_data("Data (AAAA-MM-DD): ", data))
         return;
-    f = abrirEventos();
-    if (f == NULL) {
-        printf("Erro: nao foi possivel abrir %s.\n", FICHEIRO_EVENTOS);
-        return;
-    }
-    while (proximoEvento(f, &e)) {
-        if (eventoNaData(&e, data)) {
+    for (i = 0; i < n; i++) {
+        if (eventoNaData(&v[i], data)) {
             if (!achou)
                 imprimirCabecalho();
-            imprimirEvento(&e);
+            imprimirEvento(&v[i]);
             achou++;
         }
     }
-    fclose(f);
     if (achou)
         printf("%d evento(s) encontrado(s) em %s.\n", achou, data);
     else
         printf("Nao ha eventos na data %s.\n", data);
 }
 
-//listar
-void listarEventos(void)
+/* Listar: ordena cronologicamente (ABB), grava a nova ordem e mostra a tabela */
+void listarEventos(Evento *v, int n)
 {
-    FILE *f;
-    Evento e;
-    int total = 0;
+    int i, r;
 
-    if (!haEventos())
+    if (!haEventos(n))
         return;
-    f = abrirEventos();
-    if (f == NULL) {
-        printf("Erro: nao foi possivel abrir %s.\n", FICHEIRO_EVENTOS);
-        return;
+    r = ordenarEventos(v, n);
+    if (r < 0) {
+        printf("Aviso: memoria insuficiente para ordenar; lista sem ordenar.\n\n");
+    } else {
+        if (r > 0)
+            gravar(v, n);               /* o ficheiro fica tambem ordenado */
+        printf("Eventos ordenados por data/hora (ABB).\n\n");
     }
     imprimirCabecalho();
-    while (proximoEvento(f, &e)) {
-        imprimirEvento(&e);
-        total++;
-    }
-    fclose(f);
-    printf("Total: %d evento(s).\n", total);
+    for (i = 0; i < n; i++)
+        imprimirEvento(&v[i]);
+    printf("Total: %d evento(s).\n", n);
 }

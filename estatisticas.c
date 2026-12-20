@@ -7,9 +7,14 @@
 #include "entradas.h"
 #include "operations.h"
 #include "estatisticas.h"
+#include "ficheiro.h"
 
-#define ANO_BASE ANO_MIN                  /* 1800 (limite validado em entradas.h) */
-#define N_ANOS (ANO_MAX - ANO_MIN + 1)    /* ate 2200: nenhum ano valido fica de fora */
+#ifndef SEM_VALOR_REAL
+#define SEM_VALOR_REAL (-1.0)
+#endif
+
+#define ANO_BASE ANO_MIN                 
+#define N_ANOS (ANO_MAX - ANO_MIN + 1)  
 
 /* Guarda todos os valores calculados para o relatorio */
 typedef struct {
@@ -103,17 +108,20 @@ static void imprimir_relatorio(FILE *out, const Stats *s)
 void estatisticas(void)
 {
     Evento *v = NULL;
-    int n = 0, lidas = 0;
+    int n = 0;
     Stats s;
     FILE *rel;
 
-    /* enunciado: sem eventos registados esta opcao nao pode ser executada */
-    if (!haEventos())
-        return;
-
     /* carrega orcas.csv para memoria (usa as funcoes do csv.c) */
-    if (carregar_eventos("orcas.csv", &v, &n, &lidas) != 0) {
-        printf("Nao foi possivel ler orcas.csv.\n");
+    if (carregar_eventos(FICHEIRO_EVENTOS, &v, &n) != 0) {
+        printf("Nao foi possivel ler %s.\n", FICHEIRO_EVENTOS);
+        return;
+    }
+
+    /* enunciado: sem eventos registados esta opcao nao pode ser executada */
+    if (!haEventos(n)) {
+        printf("Nao existem eventos registados.\n");
+        free(v);
         return;
     }
 

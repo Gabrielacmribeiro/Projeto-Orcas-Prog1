@@ -236,5 +236,7 @@ int carregar_eventos(char *nome, Evento **v, int *n){
     }
 
     fclose(f);
-    return 0;
+    int lidas;
+    return carregar_eventos_info(nome, v, n, &lidas); // !!
+
 }

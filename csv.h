@@ -14,5 +14,6 @@ int csv_mapear_colunas(char *cabecalho, char sep, MAPA *m);//vai confirmar as po
 int csv_obter_campo(char linha[], char sep, int pos, char *dest);// vai procurar os dados que queremos de acordo coma posicao que atribuimos do mapear coluna
 int csv_parse_evento(char linha[], char sep, MAPA *m, Evento *e);// aqui via ser onde atribuiremos o valor dos dados no structs.h
 int carregar_eventos(char *nome, Evento **v, int *n); //vai carregar os dados no struct Eventos utilizando todas as confirmacoes acima 
-
+int carregar_eventos_info(const char *nome, Evento **v, int *n, int *lidas);
+ 
 #endif
