@@ -77,8 +77,12 @@ static void carregarDados(Evento **eventos, int *total)
 
     estado = carregar_eventos_info(FICHEIRO_EVENTOS, eventos, total, &lidas);
     if (estado != 0) {
-        printf("Aviso: nao foi possivel ler %s; foi guardado como %s.\n",
-               FICHEIRO_EVENTOS, FICHEIRO_BACKUP);
+        if (estado == 2)
+            printf("Aviso: %s tem um cabecalho invalido (falta uma coluna).\n",
+                   FICHEIRO_EVENTOS);
+        else
+            printf("Aviso: nao foi possivel ler %s; foi guardado como %s.\n",
+                   FICHEIRO_EVENTOS, FICHEIRO_BACKUP);
         remove(FICHEIRO_BACKUP);
         rename(FICHEIRO_EVENTOS, FICHEIRO_BACKUP);
         free(*eventos);

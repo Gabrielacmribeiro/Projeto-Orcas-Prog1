@@ -178,9 +178,9 @@ static int pedirCampos(Evento *e, int edicao)
 
 
 
-/* ================================================================== */
+/* ==== */
 /*          Apoio: pesquisa, gravacao e mensagens (dados em memoria)  */
-/* ================================================================== */
+/* ==== */
 
 /* Posicao do evento com este id em v, ou -1 se nao existir. */
 static int indiceDoId(const Evento *v, int n, int id)
@@ -242,9 +242,9 @@ int ordenarEventos(Evento *v, int n)
     return mudou;
 }
 
-/* ================================================================== */
-/*                          Opcao 1 - Inserir                         */
-/* ================================================================== */
+/* ==== */
+/*                    Opcao 1 - Inserir                    */
+/* ==== */
 
 /* Acrescenta m eventos de novos a *v, ignorando ids que ja existam.
    Devolve quantos foram inseridos (-1 se faltar memoria); *repetidas conta os ignorados. */
@@ -300,7 +300,8 @@ static void inserirDeCSV(Evento **v, int *n)
         return;
     }
     if (r == 2) {
-        printf("Erro: o ficheiro \"%s\" nao tem a coluna id. Nada foi importado.\n", nome);
+        printf("Erro: o ficheiro \"%s\" nao tem todas as colunas obrigatorias. "
+               "Nada foi importado.\n", nome);
         return;
     }
     if (r != 0) {
@@ -361,7 +362,7 @@ void inserirEvento(Evento **v, int *n)
             return;
         removeTab(buf);
         if (buf[0] != '\0' && buf[1] == '\0' && (tolower((unsigned char)buf[0]) == 'a'
-                                                 || tolower((unsigned char)buf[0]) == 'b'))
+                    || tolower((unsigned char)buf[0]) == 'b'))
             break;
         printf("  Opcao invalida: escreva A ou B.\n");
     }
@@ -371,9 +372,9 @@ void inserirEvento(Evento **v, int *n)
         inserirDoTeclado(v, n);
 }
 
-/* ================================================================== */
+/* ==== */
 /*                  Opcoes 2, 3, 4 e 5 - Editar, apagar, ...          */
-/* ================================================================== */
+/* ==== */
 
 /* Editar: remove o evento antigo e coloca o novo no fim (como o enunciado pede) */
 void editarEvento(Evento *v, int n)
@@ -398,7 +399,7 @@ void editarEvento(Evento *v, int n)
     if (!pedirCampos(&e, 1))
         return;
     memmove(&v[idx], &v[idx + 1], (n - idx - 1) * sizeof(Evento));   /* tira o antigo */
-    v[n - 1] = e;                                                    /* novo no fim */
+    v[n - 1] = e;                    /* novo no fim */
     gravar(v, n);
     printf("Evento editado com sucesso (passou para o fim do ficheiro).\n");
 }

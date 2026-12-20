@@ -1,0 +1,12 @@
+===== Relatorio de Eventos com Orcas =====
+Total de eventos: 1237
+Avistamentos: 700 (56.6%)
+Interacoes: 537 (43.4%)
+Eventos por ano:
+  2022: 69
+  2023: 325
+  2024: 242
+  2025: 340
+  2026: 261
+Profundidade (m): media 297.0 | minima 1.6 | maxima 4875.8
+Evento mais recente: 2026-11-13T14:00:00
