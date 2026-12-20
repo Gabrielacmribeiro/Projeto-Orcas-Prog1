@@ -2,7 +2,7 @@ CC = gcc
 CFLAGS = -Wall -Wextra -g3
 TARGET = main.exe
 
-SRCS = main.c csv.c ficheiro.c entradas.c operations.c estatisticas.c filtros.c
+SRCS = main.c csv.c ficheiro.c entradas.c operations.c estatisticas.c filtros.c abb.c
 OBJS = $(SRCS:.c=.o)
 
 .PHONY: all clean
@@ -24,7 +24,7 @@ ficheiro.o: ficheiro.c ficheiro.h structs.h
 entradas.o: entradas.c entradas.h structs.h
 	$(CC) $(CFLAGS) -c entradas.c -o entradas.o
 
-operations.o: operations.c operations.h structs.h
+operations.o: operations.c operations.h structs.h abb.h filtros.h
 	$(CC) $(CFLAGS) -c operations.c -o operations.o
 
 estatisticas.o: estatisticas.c estatisticas.h structs.h
@@ -32,6 +32,9 @@ estatisticas.o: estatisticas.c estatisticas.h structs.h
 
 filtros.o: filtros.c filtros.h structs.h
 	$(CC) $(CFLAGS) -c filtros.c -o filtros.o
+
+abb.o: abb.c abb.h structs.h filtros.h
+	$(CC) $(CFLAGS) -c abb.c -o abb.o
 
 clean:
 	if exist *.o del /Q *.o
