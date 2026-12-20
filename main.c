@@ -1,11 +1,13 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include "csv.h"
 #include "entradas.h"
 #include "ficheiro.h"
 #include "operations.h"
 #include "estatisticas.h"
 
 #define OP_SAIR 7
+#define FICHEIRO_EVENTOS "../orcas_original.csv"
 
 /* Desenha o menu principal. */
 static void mostrarMenu(void)
@@ -21,7 +23,7 @@ static void mostrarMenu(void)
     printf(" 7- Sair\n");
 }
 
-// pausa ate apertar enter
+// Pausa ate apertar enter.
 static void pausar(void)
 {
     char buf[TAM_LINHA];
@@ -34,24 +36,27 @@ int main(void)
 {
     int op = 0;
     int estado;
+    Evento *eventos = NULL;
+    int total_eventos = 0;
 
-#ifdef _WIN32
-    system("chcp 65001 > nul");   // UTF-8 no Windows
-#endif
 
-    // Verifica que o ficheiro existe 
-    estado = fichPreparar();
-    if (estado == FICH_CABECALHO_INVALIDO)
-        printf("Aviso: a 1.a linha de %s nao e o cabecalho esperado.\n"
-               "As opcoes que usam o ficheiro vao recusar-se a funcionar.\n",
-               FICHEIRO_EVENTOS);
-    else if (estado != FICH_OK)
+    // Verifica se o ficheiro existe antes de tentar carregar.
+    if (ficheiro_existe(FICHEIRO_EVENTOS) != 0) {
         printf("Aviso: nao foi possivel abrir %s.\n", FICHEIRO_EVENTOS);
+    } else {
+        estado = carregar_eventos(FICHEIRO_EVENTOS, &eventos, &total_eventos);
+        if (estado != 0) {
+            printf("Aviso: falha ao carregar/validar o cabecalho de %s.\n",
+                   FICHEIRO_EVENTOS);
+        } else {
+            printf("Carregados %d eventos de %s.\n", total_eventos, FICHEIRO_EVENTOS);
+        }
+    }
 
     do {
         mostrarMenu();
         if (!lerInteiro("Escolha uma opcao (1-7): ", 1, OP_SAIR, &op))
-            op = OP_SAIR;                   
+            op = OP_SAIR;
         printf("\n");
 
         switch (op) {
@@ -80,13 +85,19 @@ int main(void)
                 pausar();
                 break;
             case OP_SAIR:
+                if (eventos != NULL) {
+                    if (guardar_eventos(FICHEIRO_EVENTOS, eventos, total_eventos) != 0) {
+                        printf("Aviso: nao foi possivel guardar %s.\n", FICHEIRO_EVENTOS);
+                    }
+                }
                 printf("Fim\n");
                 break;
-            default:                        
+            default:
                 printf("Opcao invalida.\n");
                 break;
         }
     } while (op != OP_SAIR);
 
+    free(eventos);
     return 0;
 }
