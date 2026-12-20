@@ -31,6 +31,31 @@ static void pausar(void)
     lerLinha(buf, (int)sizeof(buf));
 }
 
+/* Primeira execucao: importa orcas_original.csv para orcas.csv.
+   Devolve 1 se o vetor ficou com eventos, 0 se nao havia nada a importar. */
+static int importarOrigem(Evento **eventos, int *total)
+{
+    int estado, lidas = 0;
+
+    if (ficheiro_existe(FICHEIRO_ORIGEM) != 0)
+        return 0;                        /* nao existe original para importar */
+
+    estado = carregar_eventos_info(FICHEIRO_ORIGEM, eventos, total, &lidas);
+    if (estado != 0 || *total == 0) {
+        free(*eventos);
+        *eventos = NULL;
+        *total = 0;
+        return 0;
+    }
+    if (guardar_eventos(FICHEIRO_EVENTOS, *eventos, *total) != 0) {
+        printf("Aviso: nao foi possivel criar %s.\n", FICHEIRO_EVENTOS);
+        return 1;                        /* eventos ficam so em memoria */
+    }
+    printf("Importados %d eventos de %s para %s.\n",
+           *total, FICHEIRO_ORIGEM, FICHEIRO_EVENTOS);
+    return 1;
+}
+
 /* Carrega os eventos de orcas.csv (se existir) para o vetor. Se o ficheiro
    existir mas nao puder ser lido, guarda-o como orcas.bak para nao o perder. */
 static void carregarDados(Evento **eventos, int *total)
@@ -40,18 +65,22 @@ static void carregarDados(Evento **eventos, int *total)
     *eventos = NULL;
     *total = 0;
     ficheiro_recuperar();                    /* troca interrompida: recupera orcas.tmp */
+
     if (ficheiro_existe(FICHEIRO_EVENTOS) != 0) {
-        /* nao existe: cria-o so com o cabecalho */
+        /* orcas.csv ainda nao existe: importa o original, senao cria so o cabecalho */
+        if (importarOrigem(eventos, total))
+            return;
         if (guardar_eventos(FICHEIRO_EVENTOS, NULL, 0) != 0)
             printf("Aviso: nao foi possivel criar %s.\n", FICHEIRO_EVENTOS);
         return;
     }
+
     estado = carregar_eventos_info(FICHEIRO_EVENTOS, eventos, total, &lidas);
     if (estado != 0) {
-        printf("Aviso: nao foi possivel ler %s; foi guardado como orcas.bak.\n",
-               FICHEIRO_EVENTOS);
-        remove("orcas.bak");
-        rename(FICHEIRO_EVENTOS, "orcas.bak");
+        printf("Aviso: nao foi possivel ler %s; foi guardado como %s.\n",
+               FICHEIRO_EVENTOS, FICHEIRO_BACKUP);
+        remove(FICHEIRO_BACKUP);
+        rename(FICHEIRO_EVENTOS, FICHEIRO_BACKUP);
         free(*eventos);
         *eventos = NULL;
         *total = 0;
