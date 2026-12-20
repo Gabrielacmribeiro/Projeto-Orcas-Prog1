@@ -4,10 +4,12 @@
 
 #include "csv.h"
 #include "structs.h"
+#include "entradas.h"
+#include "operations.h"
 #include "estatisticas.h"
 
-#define ANO_BASE 2000
-#define N_ANOS 100
+#define ANO_BASE ANO_MIN                  /* 1800 (limite validado em entradas.h) */
+#define N_ANOS (ANO_MAX - ANO_MIN + 1)    /* ate 2200: nenhum ano valido fica de fora */
 
 /* Guarda todos os valores calculados para o relatorio */
 typedef struct {
@@ -56,8 +58,8 @@ static void calcular_stats(const Evento *v, int n, Stats *s)
             }
         }
 
-        /* profundidade negativa (-1) significa "sem valor" */
-        if (e->profundidade >= 0) {
+        /* eventos sem profundidade (SEM_VALOR_REAL) sao ignorados */
+        if (e->profundidade != SEM_VALOR_REAL) {
             if (s->n_prof == 0 || e->profundidade < s->min_prof)
                 s->min_prof = e->profundidade;
             if (s->n_prof == 0 || e->profundidade > s->max_prof)
@@ -101,12 +103,16 @@ static void imprimir_relatorio(FILE *out, const Stats *s)
 void estatisticas(void)
 {
     Evento *v = NULL;
-    int n = 0;
+    int n = 0, lidas = 0;
     Stats s;
     FILE *rel;
 
+    /* enunciado: sem eventos registados esta opcao nao pode ser executada */
+    if (!haEventos())
+        return;
+
     /* carrega orcas.csv para memoria (usa as funcoes do csv.c) */
-    if (carregar_eventos("orcas.csv", &v, &n) != 0) {
+    if (carregar_eventos("orcas.csv", &v, &n, &lidas) != 0) {
         printf("Nao foi possivel ler orcas.csv.\n");
         return;
     }
@@ -122,7 +128,8 @@ void estatisticas(void)
         return;
     }
     imprimir_relatorio(rel, &s);
-    fclose(rel);
-    printf("Relatorio gravado em relatorio_orcas.txt\n");
+    if (fclose(rel) != 0)
+        printf("Erro ao gravar relatorio_orcas.txt\n");
+    else
+        printf("Relatorio gravado em relatorio_orcas.txt\n");
 }
-
