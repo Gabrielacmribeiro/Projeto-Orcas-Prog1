@@ -6,7 +6,7 @@
 #define SEM_VALOR_REAL -9999.0
 
 #define TIPO_AVISTAMENTO "Avistamento"
-#define TIPO_INTERACAO   "Intera\303\247\303\243o"
+#define TIPO_INTERACAO   "Interacao"
 
 typedef struct {
     int    id;

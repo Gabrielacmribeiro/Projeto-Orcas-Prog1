@@ -193,6 +193,32 @@ static int indiceDoId(const Evento *v, int n, int id)
     return -1;
 }
 
+/* Proximo id livre: maior id existente + 1 (1 se ainda nao houver eventos).
+   Devolve 0 quando o maior id ja e INT_MAX e nao ha como somar. */
+static int proximoId(const Evento *v, int n)
+{
+    int i, maior = 0;
+
+    for (i = 0; i < n; i++)
+        if (v[i].id > maior)
+            maior = v[i].id;
+    if (maior >= INT_MAX)
+        return 0;
+    return maior + 1;
+}
+
+/* Compara os cinco campos do evento (o id fica de fora: quem chama ja sabe
+   que os ids coincidem). Os valores chegam aqui ja normalizados pelo
+   csv_parse_evento, por isso o texto em bruto do CSV nao influencia. */
+static int eventosIguais(const Evento *a, const Evento *b)
+{
+    return strcmp(a->data_hora, b->data_hora) == 0
+           && a->latitude == b->latitude
+           && a->longitude == b->longitude
+           && strcmp(a->tipo, b->tipo) == 0
+           && a->profundidade == b->profundidade;
+}
+
 /* Grava os n eventos de v em orcas.csv (via orcas.tmp). Chamada depois de
    cada alteracao, para o ficheiro ter sempre os dados corretos. */
 static void gravar(const Evento *v, int n)
@@ -246,14 +272,18 @@ int ordenarEventos(Evento *v, int n)
 /*                    Opcao 1 - Inserir                    */
 /* ==== */
 
-/* Acrescenta m eventos de novos a *v, ignorando ids que ja existam.
-   Devolve quantos foram inseridos (-1 se faltar memoria); *repetidas conta os ignorados. */
-static int juntarEventos(Evento **v, int *n, const Evento *novos, int m, int *repetidas)
+/* Acrescenta m eventos de novos a *v. Se o id ja existir:
+   - e os cinco campos forem iguais -> e o mesmo registo, conta em *repetidas e ignora;
+   - e algum campo diferir -> e outro evento, entra com o proximo id livre e conta em *renumeradas.
+   Devolve quantos foram inseridos (-1 se faltar memoria). */
+static int juntarEventos(Evento **v, int *n, const Evento *novos, int m,
+                         int *repetidas, int *renumeradas)
 {
     Evento *tmp;
-    int i, inseridos = 0;
+    int i, idx, inseridos = 0, novo_id;
 
     *repetidas = 0;
+    *renumeradas = 0;
     if (m == 0)
         return 0;
     tmp = (Evento *)realloc(*v, (*n + m) * sizeof(Evento));
@@ -261,13 +291,27 @@ static int juntarEventos(Evento **v, int *n, const Evento *novos, int m, int *re
         return -1;
     *v = tmp;
     for (i = 0; i < m; i++) {
-        if (indiceDoId(*v, *n, novos[i].id) >= 0) {
-            (*repetidas)++;
-        } else {
+        idx = indiceDoId(*v, *n, novos[i].id);
+        if (idx < 0) {                       /* id livre: entra como vem */
             (*v)[*n] = novos[i];
             (*n)++;
             inseridos++;
+            continue;
         }
+        if (eventosIguais(&(*v)[idx], &novos[i])) {   /* copia exata: ignora */
+            (*repetidas)++;
+            continue;
+        }
+        novo_id = proximoId(*v, *n);          /* id ocupado por outro evento */
+        if (novo_id == 0) {                   /* ja nao ha ids disponiveis */
+            (*repetidas)++;
+            continue;
+        }
+        (*v)[*n] = novos[i];
+        (*v)[*n].id = novo_id;
+        (*n)++;
+        inseridos++;
+        (*renumeradas)++;
     }
     return inseridos;
 }
@@ -277,7 +321,7 @@ static void inserirDeCSV(Evento **v, int *n)
 {
     char nome[TAM_LINHA];
     Evento *novos = NULL;
-    int m = 0, lidas = 0, repetidas = 0, inseridas, r;
+    int m = 0, lidas = 0, repetidas = 0, renumeradas = 0, inseridas, r;
     size_t len;
 
     printf("Nome do ficheiro csv: ");
@@ -300,8 +344,7 @@ static void inserirDeCSV(Evento **v, int *n)
         return;
     }
     if (r == 2) {
-        printf("Erro: o ficheiro \"%s\" nao tem todas as colunas obrigatorias. "
-               "Nada foi importado.\n", nome);
+        printf("Erro: o ficheiro \"%s\" nao tem a coluna id. Nada foi importado.\n", nome);
         return;
     }
     if (r != 0) {
@@ -309,7 +352,7 @@ static void inserirDeCSV(Evento **v, int *n)
         return;
     }
 
-    inseridas = juntarEventos(v, n, novos, m, &repetidas);
+    inseridas = juntarEventos(v, n, novos, m, &repetidas, &renumeradas);
     free(novos);
     if (inseridas < 0) {
         printf("Erro: memoria insuficiente para importar o ficheiro.\n");
@@ -317,23 +360,26 @@ static void inserirDeCSV(Evento **v, int *n)
     }
     if (inseridas > 0)
         gravar(*v, *n);
-    printf("Importacao concluida: %d linha(s) lida(s), %d inserida(s), "
-           "%d repetida(s) (ignoradas), %d invalida(s) (ignoradas).\n",
-           lidas, inseridas, repetidas, lidas - m);
+    printf("Importacao concluida: %d linha(s) lida(s), %d inserida(s) "
+           "(%d com id novo por colisao), %d repetida(s) (ignoradas), "
+           "%d invalida(s) (ignoradas).\n",
+           lidas, inseridas, renumeradas, repetidas, lidas - m);
 }
 
-/* 1B: pede os dados pelo teclado (so o id e obrigatorio). */
+/* 1B: pede os dados pelo teclado; o id e atribuido automaticamente. */
 static void inserirDoTeclado(Evento **v, int *n)
 {
     Evento e, *tmp;
+    int id;
 
-    eventoLimpar(&e);
-    if (!lerInteiro("Id do evento (obrigatorio, inteiro positivo): ", 1, INT_MAX, &e.id))
-        return;
-    if (indiceDoId(*v, *n, e.id) >= 0) {
-        printf("Ja existe um evento com o id %d. Nada foi inserido.\n", e.id);
+    id = proximoId(*v, *n);
+    if (id == 0) {
+        printf("Erro: o id maximo (%d) ja foi atingido. Nada foi inserido.\n", INT_MAX);
         return;
     }
+    eventoLimpar(&e);
+    e.id = id;
+    printf("Id atribuido automaticamente: %d\n", e.id);
     printf("Os restantes campos sao opcionais.\n");
     if (!pedirCampos(&e, 0))
         return;
@@ -346,7 +392,7 @@ static void inserirDoTeclado(Evento **v, int *n)
     (*v)[*n] = e;
     (*n)++;
     gravar(*v, *n);
-    printf("Evento inserido com sucesso.\n");
+    printf("Evento inserido com sucesso (id %d).\n", e.id);
 }
 
 /* Pergunta qual o tipo de insercao */
