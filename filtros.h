@@ -23,4 +23,7 @@ int eventoNaData(const Evento *e, const char *data);
 //Comparar dois eventos para ordenacao
 int compararEventos(const Evento *a, const Evento *b);
 
+//Comparar dois eventos apenas pelo id
+int compararEventosPorId(const Evento *a, const Evento *b);
+
 #endif

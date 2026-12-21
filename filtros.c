@@ -45,7 +45,7 @@ int validarDataHora(const char *s, char *saida)
 
     if (saida == NULL || !copiarAparado(s, buf, sizeof(buf)))
         return 0;
-    if (strlen(buf) < 16)                     
+    if (strlen(buf) < 16)                    
         return 0;
 
     // AAAA-MM-DD
@@ -86,7 +86,7 @@ int validarDataHora(const char *s, char *saida)
     }
     if (*resto == 'Z' || *resto == 'z')
         resto++;
-    if (*resto != '\0')                       /* sobrou lixo */
+    if (*resto != '\0')                    /* sobrou lixo */
         return 0;
 
     sprintf(saida, "%sT%02d:%02d:%02d", dataOk, hora, min, seg);
@@ -98,11 +98,11 @@ static const struct {
     const char *variante;
     const char *canonico;
 } TABELA_TIPOS[] = {
-    {"avistamento",                             TIPO_AVISTAMENTO},
-    {"interacao",                               TIPO_INTERACAO},   // sem acentos  
+    {"avistamento",                    TIPO_AVISTAMENTO},
+    {"interacao",                    TIPO_INTERACAO},   // sem acentos  
     {"intera\303\247\303\243o",                 TIPO_INTERACAO},   // UTF-8        
-    {"intera\347\343o",                         TIPO_INTERACAO},   // Latin-1/1252 
-    {"intera\207\306o",                         TIPO_INTERACAO},   // CP850 (cmd)  
+    {"intera\347\343o",                    TIPO_INTERACAO},   // Latin-1/1252 
+    {"intera\207\306o",                    TIPO_INTERACAO},   // CP850 (cmd)  
     {"intera\303\203\302\247\303\203\302\243o", TIPO_INTERACAO}    // UTF-8 e Latin-1 
 };
 
@@ -140,5 +140,10 @@ int compararEventos(const Evento *a, const Evento *b)
 
     if (c != 0)
         return c;
+    return (a->id > b->id) - (a->id < b->id);
+}
+
+int compararEventosPorId(const Evento *a, const Evento *b)
+{
     return (a->id > b->id) - (a->id < b->id);
 }

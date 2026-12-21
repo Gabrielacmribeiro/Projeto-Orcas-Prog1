@@ -38,7 +38,7 @@ static int importarOrigem(Evento **eventos, int *total)
     int estado, lidas = 0;
 
     if (ficheiro_existe(FICHEIRO_ORIGEM) != 0)
-        return 0;                        /* nao existe original para importar */
+        return 0;                    /* nao existe original para importar */
 
     estado = carregar_eventos_info(FICHEIRO_ORIGEM, eventos, total, &lidas);
     if (estado != 0 || *total == 0) {
@@ -49,7 +49,7 @@ static int importarOrigem(Evento **eventos, int *total)
     }
     if (guardar_eventos(FICHEIRO_EVENTOS, *eventos, *total) != 0) {
         printf("Aviso: nao foi possivel criar %s.\n", FICHEIRO_EVENTOS);
-        return 1;                        /* eventos ficam so em memoria */
+        return 1;                    /* eventos ficam so em memoria */
     }
     printf("Importados %d eventos de %s para %s.\n",
            *total, FICHEIRO_ORIGEM, FICHEIRO_EVENTOS);

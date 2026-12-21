@@ -237,17 +237,19 @@ int haEventos(int n)
     return 0;
 }
 
-/* Ordena v por data/hora com uma ABB (abb.c): insere os eventos na arvore
-   (baralhados, para ficar equilibrada) e copia-os de volta em-ordem.
+/* Ordena v com uma ABB (abb.c): insere os eventos na arvore (baralhados, para
+   ficar equilibrada) e copia-os de volta em-ordem. O criterio vem no
+   comparador: compararEventos (data/hora) ou compararEventosPorId (id).
    Devolve 1 se a ordem mudou, 0 se ja estava ordenado e -1 se faltou memoria. */
-int ordenarEventos(Evento *v, int n)
+int ordenarEventos(Evento *v, int n, int porId)
 {
     NoABB *raiz = NULL;
     Evento *copia;
+    CmpEvento cmp = porId ? compararEventosPorId : compararEventos;
     int i, pos = 0, mudou = 0;
 
     for (i = 1; i < n; i++)
-        if (compararEventos(&v[i - 1], &v[i]) > 0)
+        if (cmp(&v[i - 1], &v[i]) > 0)
             mudou = 1;
 
     copia = (Evento *)malloc((n > 0 ? n : 1) * sizeof(Evento));
@@ -256,13 +258,13 @@ int ordenarEventos(Evento *v, int n)
     memcpy(copia, v, n * sizeof(Evento));
     abbBaralhar(copia, n);
     for (i = 0; i < n; i++) {
-        if (!abbInserir(&raiz, &copia[i])) {
+        if (!abbInserirCmp(&raiz, &copia[i], cmp)) {
             abbLibertar(&raiz);
             free(copia);
             return -1;
         }
     }
-    abbEmOrdem(raiz, v, &pos);          /* percurso em-ordem = ordem cronologica */
+    abbEmOrdem(raiz, v, &pos);          /* percurso em-ordem = ordem do criterio */
     abbLibertar(&raiz);
     free(copia);
     return mudou;
@@ -519,20 +521,23 @@ void procurarEvento(const Evento *v, int n)
         printf("Nao ha eventos na data %s.\n", data);
 }
 
-/* Listar: ordena cronologicamente (ABB), grava a nova ordem e mostra a tabela */
+/* Listar: pergunta o criterio, ordena com a ABB, grava a nova ordem e mostra */
 void listarEventos(Evento *v, int n)
 {
-    int i, r;
+    int i, r, modo;
 
     if (!haEventos(n))
         return;
-    r = ordenarEventos(v, n);
+    printf("1. Ordenar por data/hora\n2. Ordenar por id\n");
+    if (!lerInteiro("Escolha (1/2): ", 1, 2, &modo))
+        return;
+    r = ordenarEventos(v, n, modo == 2);
     if (r < 0) {
         printf("Aviso: memoria insuficiente para ordenar; lista sem ordenar.\n\n");
     } else {
         if (r > 0)
-            gravar(v, n);               /* o ficheiro fica tambem ordenado */
-        printf("Eventos ordenados por data/hora (ABB).\n\n");
+            gravar(v, n);               /* o ficheiro fica tambem na nova ordem */
+        printf("Eventos ordenados por %s (ABB).\n\n", modo == 2 ? "id" : "data/hora");
     }
     imprimirCabecalho();
     for (i = 0; i < n; i++)

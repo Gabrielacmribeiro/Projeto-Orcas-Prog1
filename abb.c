@@ -3,7 +3,7 @@
 #include "filtros.h"
 #include "abb.h"
 
-int abbInserir(NoABB **raiz, const Evento *e)
+int abbInserirCmp(NoABB **raiz, const Evento *e, CmpEvento cmp)
 {
     NoABB **p = raiz; // Guarda o endereço do ponteiro que vai receber o novo nó
     NoABB *novo = (NoABB *)malloc(sizeof(NoABB));
@@ -14,9 +14,9 @@ int abbInserir(NoABB **raiz, const Evento *e)
     novo->esq = NULL;
     novo->dir = NULL;
 
-    // Desce na árvore até achar um encaixe livre: esquerda se for mais antigo
+    // Desce na árvore até achar um encaixe livre: esquerda se vier antes
     while (*p != NULL) {
-        if (compararEventos(e, &(*p)->evento) < 0)
+        if (cmp(e, &(*p)->evento) < 0)
             p = &(*p)->esq;
         else
             p = &(*p)->dir;
@@ -25,14 +25,19 @@ int abbInserir(NoABB **raiz, const Evento *e)
     return 1;
 }
 
+int abbInserir(NoABB **raiz, const Evento *e)
+{
+    return abbInserirCmp(raiz, e, compararEventos); // ordem cronológica
+}
+
 void abbEmOrdem(const NoABB *raiz, Evento *v, int *pos)
 {
     if (raiz == NULL)
         return;
-    abbEmOrdem(raiz->esq, v, pos); // Primeiro os mais antigos
+    abbEmOrdem(raiz->esq, v, pos); // Primeiro os que vêm antes
     v[*pos] = raiz->evento; // Depois o evento deste nó
     (*pos)++;
-    abbEmOrdem(raiz->dir, v, pos); // Por fim os mais recentes
+    abbEmOrdem(raiz->dir, v, pos); // Por fim os que vêm depois
 }
 
 int abbContar(const NoABB *raiz)
