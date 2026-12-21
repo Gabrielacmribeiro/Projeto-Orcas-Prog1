@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -g3
+CFLAGS = -Wall -Werror -pedantic -ansi
 TARGET = main.exe
 
 SRCS = main.c csv.c ficheiro.c entradas.c operations.c estatisticas.c filtros.c abb.c

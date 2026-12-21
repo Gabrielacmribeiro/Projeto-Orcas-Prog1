@@ -31,6 +31,7 @@ int ficheiro_existe(char *nome){
 int guardar_eventos(const char *nome, const Evento *v, int n)
 {
     FILE *f = fopen(nome, "w");
+    int i;
 
     if (f == NULL) {
         return 1;
@@ -38,7 +39,7 @@ int guardar_eventos(const char *nome, const Evento *v, int n)
 
     fprintf(f, "%s\n", CABECALHO_CSV);
 
-    for (int i = 0; i < n; i++) {
+    for (i = 0; i < n; i++) {
         fprintf(f, "%d;%s;%.6f;%.6f;%s;%.6f\n",
                 v[i].id,
                 v[i].data_hora,

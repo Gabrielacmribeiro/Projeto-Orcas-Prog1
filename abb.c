@@ -5,7 +5,7 @@
 
 int abbInserirCmp(NoABB **raiz, const Evento *e, CmpEvento cmp)
 {
-    NoABB **p = raiz; // Guarda o endereço do ponteiro que vai receber o novo nó
+    NoABB **p = raiz; /* Guarda o endereço do ponteiro que vai receber o novo nó */
     NoABB *novo = (NoABB *)malloc(sizeof(NoABB));
 
     if (novo == NULL)
@@ -14,7 +14,7 @@ int abbInserirCmp(NoABB **raiz, const Evento *e, CmpEvento cmp)
     novo->esq = NULL;
     novo->dir = NULL;
 
-    // Desce na árvore até achar um encaixe livre: esquerda se vier antes
+    /* Desce na árvore até achar um encaixe livre: esquerda se vier antes */
     while (*p != NULL) {
         if (cmp(e, &(*p)->evento) < 0)
             p = &(*p)->esq;
@@ -27,17 +27,17 @@ int abbInserirCmp(NoABB **raiz, const Evento *e, CmpEvento cmp)
 
 int abbInserir(NoABB **raiz, const Evento *e)
 {
-    return abbInserirCmp(raiz, e, compararEventos); // ordem cronológica
+    return abbInserirCmp(raiz, e, compararEventos); /* ordem cronológica */
 }
 
 void abbEmOrdem(const NoABB *raiz, Evento *v, int *pos)
 {
     if (raiz == NULL)
         return;
-    abbEmOrdem(raiz->esq, v, pos); // Primeiro os que vêm antes
-    v[*pos] = raiz->evento; // Depois o evento deste nó
+    abbEmOrdem(raiz->esq, v, pos); /* Primeiro os que vêm antes */
+    v[*pos] = raiz->evento; /* Depois o evento deste nó */
     (*pos)++;
-    abbEmOrdem(raiz->dir, v, pos); // Por fim os que vêm depois
+    abbEmOrdem(raiz->dir, v, pos); /* Por fim os que vêm depois */
 }
 
 int abbContar(const NoABB *raiz)
@@ -70,12 +70,12 @@ void abbLibertar(NoABB **raiz)
 
 void abbBaralhar(Evento *v, int n)
 {
-    static unsigned long estado = 2463534242UL; // Semente fixa para repetir o mesmo baralhamento
+    static unsigned long estado = 2463534242UL; /* Semente fixa para repetir o mesmo baralhamento */
     int i, j;
     Evento tmp;
 
     for (i = n - 1; i > 0; i--) {
-        estado = estado * 1103515245UL + 12345UL; // Conta simples para gerar o próximo número
+        estado = estado * 1103515245UL + 12345UL; /* Conta simples para gerar o proximo numero */
         j = (int)((estado >> 8) % (unsigned long)(i + 1));
         tmp = v[i];
         v[i] = v[j];

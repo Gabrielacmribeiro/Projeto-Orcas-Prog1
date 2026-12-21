@@ -15,34 +15,34 @@
 #define ANO_MAX   2200
 #define TAM_LINHA 256
 
-// Tira espaços e tabs 
+/* Tira espaços e tabs  */
 void removeTab(char *s);
 
-// Converte string para inteiro 
+/* Converte string para inteiro  */
 int strToInt(const char *s, int min, int max, int *valor);
 
-// Confere se está no modelo correto
+/* Confere se está no modelo correto */
 int validarData(const char *s, char *saida);
 
-// Lê uma linha e valida
+/* Lê uma linha e valida */
 int lerLinha(char *buf, int tam);
 
-// Pede um inteiro válido até acertar
+/* Pede um inteiro válido até acertar */
 int lerInteiro(const char *msg, int min, int max, int *valor);
 
-// Pede uma data válida até acertar
+/* Pede uma data válida até acertar */
 int ler_data(const char *msg, char *dest);
 
-// Lê resposta de sim/não 1 sim 0 não
+/* Lê resposta de sim/não 1 sim 0 não */
 int lerDecisao(const char *msg, int *resposta);
 
-// Copia e apara src para dst
+/* Copia e apara src para dst */
 int copiarAparado(const char *src, char *dst, size_t tam);
 
-// Devolve 1 se os n primeiros caracteres forem dígitos
+/* Devolve 1 se os n primeiros caracteres forem dígitos */
 int soDigitos(const char *s, int n);
 
-// Converte n dígitos já validados para inteiro
+/* Converte n dígitos já validados para inteiro */
 int digitosParaInt(const char *s, int n);
 
 #endif

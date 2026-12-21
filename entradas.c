@@ -8,7 +8,7 @@
 #define TAM_BUF 64
 
 
-// Copia e limpa espaços das pontas; devolve 0 se vier NULL ou não couber
+/* Copia e limpa espaços das pontas; devolve 0 se vier NULL ou não couber */
 int copiarAparado(const char *src, char *dst, size_t tam)
 {
     if (src == NULL || strlen(src) >= tam)
@@ -18,7 +18,7 @@ int copiarAparado(const char *src, char *dst, size_t tam)
     return 1;
 }
 
-// Confere se os primeiros caracteres são dígitos
+/* Confere se os primeiros caracteres são dígitos */
 int soDigitos(const char *s, int n)
 {
     int i;
@@ -29,7 +29,7 @@ int soDigitos(const char *s, int n)
     return 1;
 }
 
-// Converte dígitos já validados para inteiro
+/* Converte dígitos já validados para inteiro */
 int digitosParaInt(const char *s, int n)
 {
     int i, v = 0;
@@ -39,7 +39,7 @@ int digitosParaInt(const char *s, int n)
     return v;
 }
 
-// Dias do mês contando anos bissextos 
+/* Dias do mês contando anos bissextos  */
 static int diasNoMes(int ano, int mes)
 {
     static const int dias[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
@@ -49,7 +49,7 @@ static int diasNoMes(int ano, int mes)
     return dias[mes - 1];
 }
 
-// Funções prototipadas 
+/* Funções prototipadas  */
 void removeTab(char *s)
 {
     char *ini = s;
@@ -72,7 +72,7 @@ int strToInt(const char *s, int min, int max, int *valor)
 
     if (valor == NULL || !copiarAparado(s, buf, sizeof(buf)))
         return 0;
-    if (buf[0] == '\0') // Campo vazio 
+    if (buf[0] == '\0') /* Campo vazio  */
         return 0;
     errno = 0;
     v = strtol(buf, &fim, 10);
@@ -91,7 +91,7 @@ int validarData(const char *s, char *saida)
 
     if (saida == NULL || !copiarAparado(s, buf, sizeof(buf)))
         return 0;
-    // esperado AAAA-MM-DD
+    /* esperado AAAA-MM-DD */
     if (strlen(buf) != 10 || buf[4] != '-' || buf[7] != '-')
         return 0;
     if (!soDigitos(buf, 4) || !soDigitos(buf + 5, 2) || !soDigitos(buf + 8, 2))
@@ -112,7 +112,7 @@ int lerLinha(char *buf, int tam)
     size_t n;
     int c;
 
-    if (fgets(buf, tam, stdin) == NULL) { // EOF ou erro de leitura
+    if (fgets(buf, tam, stdin) == NULL) { /* EOF ou erro de leitura */
         buf[0] = '\0';
         return 0;
     }
@@ -120,7 +120,7 @@ int lerLinha(char *buf, int tam)
     if (n > 0 && buf[n - 1] == '\n') {
         buf[--n] = '\0';
     } else {
-        // limpa o resto até o \n
+        /* limpa o resto até o \n */
         while ((c = getchar()) != '\n' && c != EOF)
             ;
     }

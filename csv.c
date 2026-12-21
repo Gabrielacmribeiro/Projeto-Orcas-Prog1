@@ -11,7 +11,7 @@
 #define TAM_LINHA_CSV 1024
 #define TAM_CAMPO     128
 
-/* Nomes aceites por coluna: NODC-PT em ingles e orcas.csv em portugues. */
+/* Nomes aceites por coluna:  ingles e em portugues. */
 static const char *NOMES_ID[]   = {"id", NULL};
 static const char *NOMES_DATA[] = {"date_time", "data_hora", "datetime", "data", NULL};
 static const char *NOMES_LAT[]  = {"latitude", "lat", NULL};
