@@ -11,13 +11,13 @@
 #define TAM_LINHA_CSV 1024
 #define TAM_CAMPO     128
 
-// Nomes aceites por coluna (NODC-PT em inglês e orcas.csv em português)
-static const char *NOMES_ID[]    = {"id", NULL};
-static const char *NOMES_DATA[]  = {"date_time", "data_hora", "datetime", "data", NULL};
-static const char *NOMES_LAT[]   = {"latitude", "lat", NULL};
-static const char *NOMES_LON[]   = {"longitude", "lon", "lng", NULL};
-static const char *NOMES_TIPO[]  = {"type", "tipo", NULL};
-static const char *NOMES_PROF[]  = {"depth", "profundidade", NULL};
+/* Nomes aceites por coluna: NODC-PT em ingles e orcas.csv em portugues. */
+static const char *NOMES_ID[]   = {"id", NULL};
+static const char *NOMES_DATA[] = {"date_time", "data_hora", "datetime", "data", NULL};
+static const char *NOMES_LAT[]  = {"latitude", "lat", NULL};
+static const char *NOMES_LON[]  = {"longitude", "lon", "lng", NULL};
+static const char *NOMES_TIPO[] = {"type", "tipo", NULL};
+static const char *NOMES_PROF[] = {"depth", "profundidade", NULL};
 
 char csv_encontrar_separador(const char *s)
 {
@@ -35,7 +35,7 @@ char csv_encontrar_separador(const char *s)
     return candidatos[melhor];
 }
 
-// Devolve o fim do campo a partir de p (separador fora de aspas ou '\0')
+/* Fim do campo a partir de p: separador fora de aspas ou '\0'. */
 static const char *fim_do_campo(const char *p, char sep)
 {
     int aspas = 0;
@@ -49,14 +49,14 @@ static const char *fim_do_campo(const char *p, char sep)
     return p;
 }
 
-// Remove BOM UTF-8, aspas e espaços, e passa para minúsculas
+/* Remove BOM UTF-8, aspas e espacos, e passa para minusculas. */
 static void normalizar_nome(char *s)
 {
     char *p = s;
     char *w = s;
 
-    if ((unsigned char)p[0] == 0xEF && (unsigned char)p[1] == 0xBB &&
-        (unsigned char)p[2] == 0xBF)
+    if ((unsigned char)p[0] == 0xEF && (unsigned char)p[1] == 0xBB
+            && (unsigned char)p[2] == 0xBF)
         p += 3;
     for (; *p != '\0'; p++)
         if (*p != '"')
@@ -65,7 +65,7 @@ static void normalizar_nome(char *s)
     removeTab(s);
 }
 
-// Indica se o nome normalizado pertence à lista
+/* Indica se o nome normalizado pertence a lista. */
 static int nome_em(const char *nome, const char *lista[])
 {
     int i;
@@ -76,18 +76,22 @@ static int nome_em(const char *nome, const char *lista[])
     return 0;
 }
 
-// Guarda pos em *destino apenas na primeira ocorrência
+/* Guarda pos em *destino apenas na primeira ocorrencia. */
 static void marcar(int *destino, int pos)
 {
     if (*destino == -1)
         *destino = pos;
 }
 
-int csv_mapear_colunas(char *cabecalho, char sep, MAPA *m)
+int csv_mapear_colunas(const char *cabecalho, char sep, MAPA *m)
 {
     char campo[TAM_CAMPO];
-    char *fim;
+    const char *p = cabecalho, *fim;
+    size_t comp;
     int pos = 0;
+
+    if (m == NULL || cabecalho == NULL)
+        return 1;
 
     m->pos_id = -1;
     m->pos_data_hora = -1;
@@ -96,56 +100,15 @@ int csv_mapear_colunas(char *cabecalho, char sep, MAPA *m)
     m->pos_tipo = -1;
     m->pos_profundidade = -1;
 
-<<<<<<< HEAD
-    /* saltar o BOM UTF-8: o CSV original comeca com EF BB BF antes de FID */
-    if (strlen(inicio) >= 3
-            && (unsigned char)inicio[0] == 0xEF
-            && (unsigned char)inicio[1] == 0xBB
-            && (unsigned char)inicio[2] == 0xBF)
-        inicio += 3;
-
-    fim = strchr(inicio, '\r');
-    if (fim != NULL)
-        *fim = '\0';
-    fim = strchr(inicio, '\n');
-    if (fim != NULL)
-        *fim = '\0';
-
-    while (inicio != NULL) {
-        fim = strchr(inicio, sep);
-        if (fim != NULL)
-            comp = (int)(fim - inicio);
-        else
-            comp = (int)strlen(inicio);
-
-        /* aceita os nomes do CSV original (ingles) e os do orcas.csv (portugues) */
-        if (comp == 2 && strncmp(inicio, "id", comp) == 0)
-            m->pos_id = pos;
-        else if (comp == 9 && (strncmp(inicio, "date_time", comp) == 0
-                    || strncmp(inicio, "data_hora", comp) == 0))
-            m->pos_data_hora = pos;
-        else if (comp == 8 && strncmp(inicio, "latitude", comp) == 0)
-            m->pos_latitude = pos;
-        else if (comp == 9 && strncmp(inicio, "longitude", comp) == 0)
-            m->pos_longitude = pos;
-        else if (comp == 4 && (strncmp(inicio, "type", comp) == 0
-                    || strncmp(inicio, "tipo", comp) == 0))
-            m->pos_tipo = pos;
-        else if ((comp == 5 && strncmp(inicio, "depth", comp) == 0)
-                || (comp == 12 && strncmp(inicio, "profundidade", comp) == 0))
-            m->pos_profundidade = pos;
-
-        if (fim != NULL)
-            inicio = fim + 1;
-        else
-            inicio = NULL;
-=======
-    fim = strpbrk(cabecalho, "\r\n");
-    if (fim != NULL)
-        *fim = '\0';
-
-    while (csv_obter_campo(cabecalho, sep, pos, campo, sizeof(campo)) != 1) {
+    while (*p != '\0') {
+        fim = fim_do_campo(p, sep);
+        comp = (size_t)(fim - p);
+        if (comp >= sizeof(campo))
+            comp = sizeof(campo) - 1;
+        memcpy(campo, p, comp);
+        campo[comp] = '\0';
         normalizar_nome(campo);
+
         if (nome_em(campo, NOMES_ID))
             marcar(&m->pos_id, pos);
         else if (nome_em(campo, NOMES_DATA))
@@ -158,11 +121,14 @@ int csv_mapear_colunas(char *cabecalho, char sep, MAPA *m)
             marcar(&m->pos_tipo, pos);
         else if (nome_em(campo, NOMES_PROF))
             marcar(&m->pos_profundidade, pos);
->>>>>>> 34647cf1ca7ab27a0d9e315381c4a67a8806ed50
+
+        if (*fim == '\0')
+            break;
+        p = fim + 1;
         pos++;
     }
 
-    // Só o id é obrigatório; as restantes colunas em falta ficam vazias
+    /* So o id e obrigatorio; as restantes colunas em falta ficam vazias. */
     return (m->pos_id == -1) ? 1 : 0;
 }
 
@@ -170,7 +136,15 @@ int csv_obter_campo(const char *linha, char sep, int pos, char *dest, size_t tam
 {
     const char *p = linha, *fim;
     size_t comp;
-    int i;
+    int i, truncado = 0;
+
+    if (dest == NULL || tam == 0 || linha == NULL || pos < 0)
+        return 1;
+    dest[0] = '\0';
+
+    /* Linha vazia nao tem campos. */
+    if (pos == 0 && *linha == '\0')
+        return 1;
 
     for (i = 0; i < pos; i++) {
         p = fim_do_campo(p, sep);
@@ -178,87 +152,37 @@ int csv_obter_campo(const char *linha, char sep, int pos, char *dest, size_t tam
             return 1;
         p++;
     }
-    // Linha vazia não tem campos
-    if (pos == 0 && *linha == '\0')
-        return 1;
 
-<<<<<<< HEAD
-    cmpvalido = csv_obter_campo(linha, sep, m->pos_data_hora, texto);
-    if (cmpvalido == 0) {
-        if (strlen(texto) >= TAM_DATA_HORA)
-            texto[TAM_DATA_HORA - 1] = '\0';
-        strcpy(e->data_hora, texto);
-    } else {
-        return 1;
-    }
-
-    cmpvalido = csv_obter_campo(linha, sep, m->pos_latitude, texto);
-    if (cmpvalido == 0)
-        e->latitude = atof(texto);
-    else
-        return 1;
-
-    cmpvalido = csv_obter_campo(linha, sep, m->pos_longitude, texto);
-    if (cmpvalido == 0)
-        e->longitude = atof(texto);
-    else
-        return 1;
-
-    cmpvalido = csv_obter_campo(linha, sep, m->pos_tipo, texto);
-    if (cmpvalido == 0) {
-        /* o original traz "InteraÃ§Ã£o" (mojibake): normalizar para o valor canonico */
-        if (strncmp(texto, "Intera", 6) == 0)
-            strcpy(e->tipo, TIPO_INTERACAO);
-        else if (strncmp(texto, "Avist", 5) == 0)
-            strcpy(e->tipo, TIPO_AVISTAMENTO);
-        else {
-            if (strlen(texto) >= TAM_TIPO)
-                texto[TAM_TIPO - 1] = '\0';
-            strcpy(e->tipo, texto);
-        }
-    } else {
-        return 1;
-    }
-
-    cmpvalido = csv_obter_campo(linha, sep, m->pos_profundidade, texto);
-    if (cmpvalido == 0) {
-        if (texto[0] == 'n' || texto[0] == 'N' || texto[0] == '\0')
-            e->profundidade = SEM_VALOR_REAL;
-        else
-            e->profundidade = atof(texto);
-    } else {
-        return 1;
-=======
     fim = fim_do_campo(p, sep);
     comp = (size_t)(fim - p);
     if (comp >= tam) {
-        dest[0] = '\0';
-        return 2;
->>>>>>> 34647cf1ca7ab27a0d9e315381c4a67a8806ed50
+        comp = tam - 1;
+        truncado = 1;
     }
     memcpy(dest, p, comp);
     dest[comp] = '\0';
     removeTab(dest);
-    // Remove aspas exteriores se o campo vier citado
+
+    /* Remove aspas exteriores se o campo vier citado. */
     comp = strlen(dest);
     if (comp >= 2 && dest[0] == '"' && dest[comp - 1] == '"') {
         memmove(dest, dest + 1, comp - 2);
         dest[comp - 2] = '\0';
         removeTab(dest);
     }
-    return 0;
+    return truncado ? 2 : 0;
 }
 
-// Verifica valores vazios ou nulos comuns no CSV
+/* Verifica valores vazios ou nulos comuns no CSV. */
 static int campo_vazio(const char *s)
 {
-    return s[0] == '\0' || strcmp(s, "NA") == 0 || strcmp(s, "na") == 0 ||
-           strcmp(s, "N/A") == 0 || strcmp(s, "null") == 0 ||
-           strcmp(s, "NULL") == 0 || strcmp(s, "NaN") == 0 ||
-           strcmp(s, "nan") == 0;
+    return s[0] == '\0' || strcmp(s, "NA") == 0 || strcmp(s, "na") == 0
+           || strcmp(s, "N/A") == 0 || strcmp(s, "null") == 0
+           || strcmp(s, "NULL") == 0 || strcmp(s, "NaN") == 0
+           || strcmp(s, "nan") == 0;
 }
 
-// Lê o campo pos (ou deixa vazio se não existir); 1 se exceder o buffer
+/* Le o campo pos (ou deixa vazio se nao existir); 1 se exceder o buffer. */
 static int ler_campo(const char *linha, char sep, int pos, char *texto)
 {
     texto[0] = '\0';
@@ -276,6 +200,9 @@ int csv_parse_evento(char linha[], char sep, const MAPA *m, Evento *e)
     char texto[TAM_CAMPO];
     char *fim;
 
+    if (linha == NULL || m == NULL || e == NULL)
+        return 1;
+
     fim = strpbrk(linha, "\r\n");
     if (fim != NULL)
         *fim = '\0';
@@ -287,12 +214,12 @@ int csv_parse_evento(char linha[], char sep, const MAPA *m, Evento *e)
     e->tipo[0] = '\0';
     e->profundidade = SEM_VALOR_REAL;
 
-    // id obrigatório e inteiro positivo
-    if (ler_campo(linha, sep, m->pos_id, texto) != 0 ||
-        !strToInt(texto, 1, INT_MAX, &e->id))
+    /* id obrigatorio e inteiro positivo */
+    if (ler_campo(linha, sep, m->pos_id, texto) != 0
+            || !strToInt(texto, 1, INT_MAX, &e->id))
         return 1;
 
-    // Data/hora opcional, mas validada se presente
+    /* Data/hora opcional, mas validada se presente */
     if (ler_campo(linha, sep, m->pos_data_hora, texto) != 0)
         return 1;
     if (texto[0] != '\0' && !validarDataHora(texto, e->data_hora))
@@ -308,7 +235,7 @@ int csv_parse_evento(char linha[], char sep, const MAPA *m, Evento *e)
     if (texto[0] != '\0' && !strToReal(texto, LON_MIN, LON_MAX, &e->longitude))
         return 1;
 
-    // Tipo normalizado por validarTipo
+    /* Tipo normalizado por validarTipo (trata tambem o mojibake do original) */
     if (ler_campo(linha, sep, m->pos_tipo, texto) != 0)
         return 1;
     if (texto[0] != '\0' && !validarTipo(texto, e->tipo))
@@ -322,7 +249,7 @@ int csv_parse_evento(char linha[], char sep, const MAPA *m, Evento *e)
     return 0;
 }
 
-// Lê uma linha completa; descarta o resto e devolve 2 se ultrapassar o buffer
+/* Le uma linha completa; descarta o resto e devolve 2 se ultrapassar o buffer. */
 static int ler_linha_csv(FILE *f, char *linha, int tam)
 {
     int c;
@@ -339,7 +266,7 @@ static int ler_linha_csv(FILE *f, char *linha, int tam)
     return 1;
 }
 
-// Indica se a linha só tem espaços ou quebras de linha
+/* Indica se a linha so tem espacos ou quebras de linha. */
 static int linha_em_branco(const char *s)
 {
     for (; *s != '\0'; s++)
@@ -352,25 +279,13 @@ int carregar_eventos_info(const char *nome, Evento **v, int *n, int *lidas)
 {
     Evento temporario, *tmp;
     MAPA mapa;
-    char linha[TAM_LINHA_CSV], separador;
-    int capacidade = 100, estado;
+    char cabecalho[TAM_LINHA_CSV], linha[TAM_LINHA_CSV], separador;
+    int capacidade = 100, estado, confirmacao;
     FILE *f;
 
-<<<<<<< HEAD
-    if (f == NULL)
-        return 1;                        /* 1 = nao abriu */
+    if (nome == NULL || v == NULL || n == NULL)
+        return CSV_ERRO_ABRIR;
 
-    if (fgets(cabecalho, sizeof(cabecalho), f) == NULL) {
-        fclose(f);
-        return 1;                        /* ficheiro vazio */
-    }
-
-    separador = csv_encontrar_separador(cabecalho);
-    confirmacao_menu = csv_mapear_colunas(cabecalho, separador, &mapa);
-    if (confirmacao_menu != 0) {
-        fclose(f);
-        return 2;                        /* 2 = falta uma coluna */
-=======
     *v = NULL;
     *n = 0;
     if (lidas != NULL)
@@ -378,32 +293,24 @@ int carregar_eventos_info(const char *nome, Evento **v, int *n, int *lidas)
 
     f = fopen(nome, "r");
     if (f == NULL)
-        return CSV_ERRO_ABRIR;
+        return CSV_ERRO_ABRIR;           /* 1 = nao abriu */
 
-    // Ignora linhas vazias antes do cabeçalho
-    do {
-        estado = ler_linha_csv(f, linha, (int)sizeof(linha));
-    } while (estado == 1 && linha_em_branco(linha));
-    if (estado == 0) {
+    if (fgets(cabecalho, sizeof(cabecalho), f) == NULL) {
         fclose(f);
-        return CSV_ERRO_ABRIR;
+        return CSV_ERRO_ABRIR;           /* ficheiro vazio */
     }
 
-    separador = csv_encontrar_separador(linha);
-    if (estado == 2 || csv_mapear_colunas(linha, separador, &mapa) != 0) {
+    separador = csv_encontrar_separador(cabecalho);
+    confirmacao = csv_mapear_colunas(cabecalho, separador, &mapa);
+    if (confirmacao != 0) {
         fclose(f);
-        return CSV_SEM_ID;
->>>>>>> 34647cf1ca7ab27a0d9e315381c4a67a8806ed50
+        return CSV_ERRO_COLUNA;          /* 2 = falta a coluna id */
     }
 
     *v = (Evento *)malloc((size_t)capacidade * sizeof(Evento));
     if (*v == NULL) {
         fclose(f);
-<<<<<<< HEAD
-        return 3;                        /* 3 = sem memoria */
-=======
-        return CSV_SEM_MEMORIA;
->>>>>>> 34647cf1ca7ab27a0d9e315381c4a67a8806ed50
+        return CSV_ERRO_MEMORIA;         /* 3 = sem memoria */
     }
 
     while ((estado = ler_linha_csv(f, linha, (int)sizeof(linha))) != 0) {
@@ -420,12 +327,8 @@ int carregar_eventos_info(const char *nome, Evento **v, int *n, int *lidas)
                 fclose(f);
                 free(*v);
                 *v = NULL;
-<<<<<<< HEAD
-                return 3;
-=======
                 *n = 0;
-                return CSV_SEM_MEMORIA;
->>>>>>> 34647cf1ca7ab27a0d9e315381c4a67a8806ed50
+                return CSV_ERRO_MEMORIA;
             }
             *v = tmp;
             capacidade *= 2;
@@ -438,11 +341,7 @@ int carregar_eventos_info(const char *nome, Evento **v, int *n, int *lidas)
     return CSV_OK;
 }
 
-<<<<<<< HEAD
-int carregar_eventos_info(const char *nome, Evento **v, int *n, int *lidas)
-=======
-int carregar_eventos(const char *nome, Evento **v, int *n)
->>>>>>> 34647cf1ca7ab27a0d9e315381c4a67a8806ed50
+int carregar_eventos(char *nome, Evento **v, int *n)
 {
     return carregar_eventos_info(nome, v, n, NULL);
 }
